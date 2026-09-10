@@ -1,0 +1,12 @@
+# DHCP only - this container does not answer DNS queries (port=0),
+# name resolution is handled by the "dns" service (PowerDNS).
+port=0
+interface=${DHCP_INTERFACE}
+bind-interfaces
+dhcp-range=${DHCP_RANGE_START},${DHCP_RANGE_END},${DHCP_NETMASK},${DHCP_LEASE_TIME}
+dhcp-option=option:router,${DHCP_ROUTER}
+dhcp-option=option:dns-server,${DHCP_DNS_SERVER}
+dhcp-authoritative
+dhcp-script=/usr/local/bin/dhcp-script.sh
+dhcp-hostsfile=/var/lib/dnsmasq-shared/reservations.conf
+log-dhcp

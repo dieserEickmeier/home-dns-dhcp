@@ -1,0 +1,4 @@
+# This file is generated automatically by the web UI (see src/lib/DnsConfig.php).
+# Format: <zone>=<ip1>;<ip2>;...   (a leading "+" on the zone name means "trust upstream recursively")
+home.lan=pdns-auth:5300
++.=1.1.1.1;9.9.9.9

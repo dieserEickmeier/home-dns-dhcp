@@ -1,0 +1,12 @@
+local-address=0.0.0.0
+local-port=53
+socket-dir=/run/pdns-recursor
+socket-mode=0770
+forward-zones-file=/etc/powerdns/forward-zones.conf
+allow-from=127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, ::1/128
+setuid=www-data
+setgid=www-data
+daemon=no
+loglevel=4
+dnssec=off
+lua-dns-script=/etc/powerdns/querylog.lua

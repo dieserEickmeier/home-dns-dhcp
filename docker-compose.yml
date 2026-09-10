@@ -1,0 +1,81 @@
+services:
+  pdns-auth:
+    image: powerdns/pdns-auth-49:latest
+    restart: unless-stopped
+    environment:
+      PDNS_AUTH_API_KEY: ${PDNS_API_KEY}
+      TEMPLATE_FILES: gmysql
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    volumes:
+      - ./pdns-auth/pdns.conf:/etc/powerdns/pdns.conf:ro
+      - ./pdns-auth/gmysql.conf.j2:/etc/powerdns/templates.d/gmysql.j2:ro
+    networks:
+      dnsnet:
+        ipv4_address: 10.66.0.10
+      mariadb_default:
+
+  dns:
+    build:
+      context: .
+      dockerfile: dns/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - pdns-auth
+    environment:
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      PDNS_API_KEY: ${PDNS_API_KEY}
+      PDNS_AUTH_HOST: 10.66.0.10
+      PDNS_AUTH_API_PORT: "8081"
+      PDNS_AUTH_DNS_PORT: "5300"
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      DHCP_REGISTER_SECRET: ${DHCP_REGISTER_SECRET}
+    ports:
+      - "53:53/udp"
+      - "53:53/tcp"
+      - "${DNS_WEB_PORT}:80"
+    volumes:
+      - dhcp-reservations:/var/lib/dnsmasq-shared
+    networks:
+      - dnsnet
+      - mariadb_default
+
+  dhcp:
+    build:
+      context: ./dhcp
+    restart: unless-stopped
+    depends_on:
+      - dns
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - dhcp-reservations:/var/lib/dnsmasq-shared
+    environment:
+      DHCP_INTERFACE: ${DHCP_INTERFACE}
+      DHCP_RANGE_START: ${DHCP_RANGE_START}
+      DHCP_RANGE_END: ${DHCP_RANGE_END}
+      DHCP_NETMASK: ${DHCP_NETMASK}
+      DHCP_LEASE_TIME: ${DHCP_LEASE_TIME}
+      DHCP_ROUTER: ${DHCP_ROUTER}
+      DHCP_DNS_SERVER: ${DHCP_DNS_SERVER}
+      DNS_WEB_PORT: ${DNS_WEB_PORT}
+      DHCP_REGISTER_SECRET: ${DHCP_REGISTER_SECRET}
+
+networks:
+  dnsnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.66.0.0/24
+  mariadb_default:
+    external: true
+
+volumes:
+  dhcp-reservations:
