@@ -175,6 +175,22 @@ class DnsConfig
         curl_setopt($ch, CURLOPT_TIMEOUT, 3);
         curl_exec($ch);
         curl_close($ch);
+
+        self::wipeRecursorCache($zone);
+    }
+
+    /**
+     * Drop the recursor's cached answers (incl. negative/NXDOMAIN entries and
+     * packet cache) for a zone, so new or changed records are visible at once
+     * instead of after the SOA negative TTL expires.
+     */
+    public static function wipeRecursorCache(string $zone): bool
+    {
+        $out = [];
+        $code = 0;
+        $arg = escapeshellarg(rtrim($zone, '.') . '$');
+        exec("rec_control --socket-dir=/run/pdns-recursor wipe-cache $arg 2>&1", $out, $code);
+        return $code === 0;
     }
 
     /** Full reconciliation: make sure zone exists, forward-zones file is current, recursor reloaded. */
